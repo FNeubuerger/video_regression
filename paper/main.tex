@@ -45,20 +45,20 @@ kopinski.thomas@fh-swf.de}
 \maketitle
 
 \noindent\textbf{Working draft --- not for submission.}
-The retained LOSO tables and plots are historical and must not be used as evidence:
-the previous evaluator misapplied the physics prior to test inputs, could
-misalign predictions and targets, and scored unmeasured pixels as observations.
-A corrected benchmark is pending.
+Historical evaluation tables and plots have been excluded because the previous
+evaluator could misalign predictions and targets and scored unmeasured pixels.
+The corrected benchmark reported here is limited to two models and phantom data.
 
 \begin{abstract}
 We study temperature regression from ultrasound video sequences of heated
-agar phantoms using CNN-LSTMs, pretrained ResNets, Kolmogorov--Arnold Network
-heads, physics-informed models, and Liquid Time Constant variants. The
-preprocessing pipeline uses optical flow to represent temporal dynamics, and
-ensembles and Bayesian neural networks provide predictive intervals.
-CPU-constrained simulations assess potential edge throughput; they do not
-establish performance on physical devices. Corrected held-out accuracy and
-clinical applicability have not been established.
+agar phantoms. In a corrected leave-one-sequence-out benchmark, CNNLSTM and
+SimpleResNet were trained and evaluated on all 15 held-out sequences using
+measured probe temperatures. Across the 14 sequences with all four probes,
+the mean per-fold four-probe-mean MAE was $11.36 \pm 6.92$ K for CNNLSTM and
+$8.74 \pm 4.76$ K for SimpleResNet; individual-probe MAE was $16.26 \pm 7.22$
+K and $13.94 \pm 6.03$ K, respectively. These single-seed phantom results do
+not validate dense temperature fields, other architectures, clinical
+performance, or real-device deployment.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -164,13 +164,29 @@ This preprocessing step adds a small computational overhead (approx. 0.82 ms on 
 \section{Experimental Setup}\label{sec:experiments}
 
 \subsection{Training Configuration}
-All models were implemented using the PyTorch framework. Training was conducted on high-performance computing resources to ensure rapid convergence. We utilized a standard Adam optimizer with a learning rate of $1e-4$ and a batch size of 32.
+The corrected CNNLSTM and SimpleResNet runs used PyTorch, AdamW (learning
+rate $10^{-3}$, weight decay 0), batch size 32, artifact masking, and seed 42.
+Training was capped at 10 epochs without augmentation. These settings describe
+the corrected two-model benchmark and should not be generalized to the other
+architectures discussed in this draft.
 
 \subsection{Leave-One-Sequence-Out (LOSO) Validation}
-To rigorously assess the generalizability of our physics-informed models, we employ a Leave-One-Subject-Out (LOSO) cross-validation strategy. Unlike standard random splitting, which can lead to over-optimistic performance due to temporal correlation within the same experimental run, LOSO ensures that the model is tested on entirely unseen subjects. We iterate through each of the 15 distinct subjects in our dataset, holding one out as the test set while training on the remaining 14. This 15-fold benchmark evaluates 12 models, providing a reliable measure of the model's ability to normalize across subject-specific variants in tissue properties and ultrasonic artifacts.
+We use leave-one-sequence-out (LOSO) validation over 15 phantom sequences.
+For each fold, one sequence is held out for testing; two other sequences are
+reserved for validation and checkpoint selection, and the remaining 12 are
+used for fitting. The corrected benchmark covers CNNLSTM and SimpleResNet,
+not all architectures in this manuscript. Every available test window was
+scored. Video-to-log alignment used proportional frame/log indexing, which
+has not been independently verified against timestamps.
 
-\subsubsection{Mitigating Subject-Level Overfitting}
-As discussed in Section~\ref{sec:results}, the mixed-subject and LOSO evaluations of the same checkpoints revealed a substantial generalization gap, indicating that models were partly memorizing subject-specific phantom texture rather than learning transferable temperature cues. To address this, we hardened the LOSO training pipeline with three changes: (i) explicit $L_2$ weight decay ($\lambda=10^{-4}$) on the AdamW optimizer, which was previously unregularized during LOSO folds; (ii) train-time data augmentation consisting of random horizontal flips (with the optical-flow $x$-component and all spatial targets mirrored consistently) and random brightness jitter, applied only to the training split; and (iii) fully deterministic seeding of model initialization, data shuffling, and the train/validation split via a global seed utility, so that regularization ablations are directly comparable across reruns. Each retrained fold also exports a JSON provenance record (seed, weight decay, git commit, hardware, timestamp) alongside its checkpoint to support exact reproducibility. We retrained SimpleResNet and CNNLSTM (the two architectures with the largest mixed-split vs.\ LOSO gap) as well as BayesianResNet and KANResNet under this regularized regime, keeping all other settings (10 epochs, batch size 32, artifact masking) identical, and report the resulting LOSO metrics in Section~\ref{sec:results}.
+\subsubsection{Historical Evaluation Issues}
+Earlier mixed-subject and LOSO comparisons are excluded: the historical
+evaluation could misalign predictions and targets, apply the physics prior
+to test inputs, and score unmeasured pixels. Consequently, those results do
+not support claims about a generalization gap or the effect of regularization.
+The corrected benchmark uses measured probe targets and sequence-level
+validation; further seeds and independent verification of frame/log
+synchronization are needed.
 
 \subsection{Edge Inference Evaluation}
 To validate the suitability of our models for clinical edge deployment, we simulated a resource-constrained environment. Inference latency was measured on a standard CPU restricted to single-thread execution, mimicking the processing capabilities of embedded systems such as the Raspberry Pi 4 or NVIDIA Jetson Nano. This evaluation criteria focuses on the trade-off between predictive accuracy and real-time throughput (Frames Per Second).
@@ -234,87 +250,75 @@ Our custom CNNLSTM achieves substantial throughput improvements via ONNX Runtime
 \end{figure}
 
 \subsection{Predictive Performance}
-Table \ref{tab:performance_comparison} compares the predictive accuracy and computational complexity of the evaluated architectures under a standard, subject-mixed train/test split. We observe that physics-informed variants achieve competitive accuracy while maintaining lower parameter counts compared to standard ResNet backbones.
-
-\input{tables/performance_summary}
-\input{tables/accuracy_details}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.7\linewidth]{figures/accuracy_thresholds.png}
-\caption{Accuracy Thresholds Across Models. Percentage of predictions within 1 K, 2 K, and 5 K error bounds for each model. Physics-informed models (BioheatPINN, ConvectionBioheat) achieve >94\% accuracy at 1 K threshold, while data-driven models (CNNLSTM, PretrainedCNNLSTM) show lower performance at strict thresholds. The SpatialMetabolic model balances accuracy across all thresholds, making it suitable for clinical applications requiring diverse tolerance ranges.}
-\label{fig:accuracy_thresholds}
-\end{figure}
-
-The results show that explicitly modeling the Bioheat Transfer Equation (BTE) regularizes the training process, leading to better generalization in the higher temperature ranges critical for ablation monitoring.
+Historical mixed-subject accuracy tables are not reported because their
+random splits can place correlated windows from the same sequence in both
+training and test partitions. The corrected held-out results below use
+measured probe temperatures; they do not evaluate dense-field accuracy.
 
 \subsection{Cross-Subject Generalization (LOSO)}
-Standard train/test splits can substantially overestimate real-world performance when sequences from the same phantom subject appear in both partitions, since the network can memorize subject-specific tissue texture rather than learning generalizable temperature cues. To quantify this effect, Table~\ref{tab:loso_results} reports Leave-One-Subject-Out (LOSO) cross-validation results, in which each of the 15 phantom subjects is held out as an independent test set in turn.
+The corrected benchmark evaluates CNNLSTM and SimpleResNet on all 15 held-out
+sequences. The primary endpoint is MAE between predicted and measured
+four-probe mean temperatures at the final frame of each window. Because
+US\_001 lacks M3 and M4 readings, it is excluded from that endpoint; the
+individual-probe endpoint is reported separately. Table~\ref{tab:corrected_loso}
+summarizes the unweighted mean and sample standard deviation of per-fold MAEs
+for the 14 eligible sequences. Figure~\ref{fig:corrected_loso_folds} shows the
+per-sequence errors.
 
-\input{tables/loso_summary}
-\input{content/figures_loso_summary}
+\input{tables/loso_corrected}
 
-\paragraph{Historical results (invalidated).} The retained LOSO tables and
-plots document the original runs only. Their scores do not establish a
-generalization gap, model ranking, or difference between acquisition protocols.
-The corrected benchmark will use the mean of four measured probe temperatures
-at the final frame of each window. US\_001 lacks readings from two probes and
-will be reported separately using measured-probe errors. Probe measurements
-do not establish dense temperature-field accuracy.
-
-\input{tables/loso_robust_stats}
-\input{tables/loso_wilcoxon_vs_best}
-\input{content/figures_loso_analysis}
-\input{tables/loso_per_fold}
-
-The historical regularization results in Table~\ref{tab:loso_regularized} are
-also invalidated. Even before accounting for the scoring defects, the
-CNNLSTM result did not reach significance after Holm correction across the
-four comparisons (raw $p=0.0256$; adjusted $p=0.1023$).
-
-\input{tables/loso_regularized}
-
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.85\textwidth]{figures/loso_regularization_paired.png}
-\caption{Per-fold effect of weight decay and augmentation. Each line connects the baseline and regularized MAE of one held-out sequence (green: improves, red: degrades); the black line connects the medians. Panel titles give the number of improved folds and the paired Wilcoxon $p$-value. BayesianResNet and KANResNet are shown on a log scale.}
-\label{fig:loso_regularization_paired}
-\end{figure*}
+\includegraphics[width=\linewidth]{figures/loso_corrected_folds.png}
+\caption{Per-sequence MAE for the corrected LOSO benchmark. The upper panel
+shows error in the four-probe mean temperature and the lower panel shows
+individual-probe error. US\_001 is excluded because only two probe readings
+are available.}
+\label{fig:corrected_loso_folds}
+\end{figure}
 
-Figure~\ref{fig:loso_regularization_paired} shows that these changes are not uniform shifts. For SimpleResNet the median drops from 25.3 to 22.7\,K, but five folds still degrade. For CNNLSTM, ten of 15 folds degrade, several by more than 15\,K. For BayesianResNet, regularization improves nine folds but turns one fold into a 395\,K outlier and degrades five others by more than 15\,K, so both the mean and the median (26.6 to 32.9\,K) worsen.
-
-
-The Bayesian models provide predictive intervals, but their calibration varied;
-for example, one recorded BayesianResNet evaluation covered only 6.8\% of targets
-with nominal 95\% intervals. This does not establish a clinical safety margin.
-
-\input{results_temporal_spatial}
-
-\input{content/figures_spatial_models}
-
-The KAN-headed variants introduced in Section~\ref{sec:kan_models} offer an additional axis of comparison. Consistent with the trends reported by~\cite{wang2024kinn,patra2024pikan}, replacing the MLP regression head with a B-spline KAN preserves accuracy at a comparable parameter budget while producing visibly smoother spatial temperature fields, an effect that is amplified for the separable SPIKAN-style field head when combined with the bioheat residual.
+Across the 14 eligible sequences, CNNLSTM achieved a four-probe mean MAE of
+$11.36 \pm 6.92$ K and an individual-probe MAE of $16.26 \pm 7.22$ K;
+SimpleResNet achieved $8.74 \pm 4.76$ K and $13.94 \pm 6.03$ K, respectively.
+For US\_001, the individual-probe MAE was 36.82 K for CNNLSTM and 36.90 K for
+SimpleResNet; the four-probe endpoint is unavailable. These are descriptive
+single-seed phantom results, not a significance-tested model comparison or
+evidence of dense temperature-field accuracy.
 
 \section{Discussion}
-The results indicate that while heavier models like the Pretrained ResNet offer high accuracy, their computational cost is significant for edge deployment. Our custom CNNLSTM architecture strikes a favorable balance, achieving real-time performance with competitive accuracy. The Bioheat-PINN model, while computationally more intensive (16.49 M params), offers the unique advantage of spatially resolved temperature maps and physical parameter discovery, which may justify the cost in high-precision clinical applications. The integration of optical flow proved crucial for capturing the subtle visual cues associated with temperature changes in ultrasonic images. Furthermore, the physics-informed loss function successfully regularized the training, preventing overfitting in scenarios with limited data. However, the current study is limited to phantom data; clinical validation on in-vivo tissue is a necessary next step.
-
-\paragraph{KAN Interpretability and Basis Function Analysis.}
-While KANs are theoretically attractive for their interpretability (each learned univariate function can be directly visualized as a weighted sum of B-spline basis functions), our LOSO experiments reveal a critical gap between theory and practice. The scalar KANResNet head failed catastrophically (3358 K MAE), with extreme overfitting on certain held-out subjects (e.g., 23,091 K MAE on US\_015). Basis function visualization (Fig.~\ref{fig:kan_basis_kanresnet}) revealed that without regularization, the spline coefficients grow unconstrained, producing highly oscillatory learned functions with no physical structure. In contrast, SpatialKANBioheat (47.8 K MAE) succeeded because the AdvancedBioHeatLoss enforces smooth, physically-grounded spatio-temporal fields and limits the dynamic range (Fig.~\ref{fig:kan_basis_spatialkanbio}). This suggests that KAN interpretability is most valuable when combined with strong inductive biases (physics-informed losses, separable structure) or explicit regularization (L2 on spline weights, adaptive grid refinement). Future work should apply insights from the recent PIKAN literature~\cite{guo2025chebpikan, jacob2025spikan} to stabilize data-driven KAN training on lower-dimensional targets.
-
-\input{content/figures_kan_basis}
+In the corrected two-model benchmark, SimpleResNet had lower descriptive
+mean errors than CNNLSTM on both reported probe endpoints. The benchmark uses
+one seed and does not establish that this difference is statistically
+significant or generalizes beyond these phantom sequences. The prior
+mixed-subject, multi-architecture and regularization comparisons are excluded
+because their evaluation protocol was invalidated; corrected evaluation of
+the remaining architectures is still needed. The current evidence also does
+not establish dense-field accuracy or clinical utility.
 
 \subsection{Limitations}
 \label{sec:limitations}
-Several limitations qualify the conclusions of this study. First, all data were collected from protein-doped agar phantoms rather than in-vivo or ex-vivo tissue. These phantoms have no perfusion, and their acoustic and thermal properties only approximate the heterogeneity and motion of real tissue. The recorded sequences cover active heating, without a post-ablation cooling phase. The scalar Newton-cooling residual is therefore a phenomenological temporal regularizer, not a physical model of the measured heating. The spatial bioheat-inspired residual also omits an explicit microwave heat-source term and uses uncalibrated effective coefficients; it should not be interpreted as a validated Pennes model or as estimating tissue properties. The temperature labels are available at probe locations, while predicted spatial maps are not compared against an independently measured temperature field. Clinical validation on ex-vivo and in-vivo tissue remains necessary. Second, our edge-deployment numbers (Section~\ref{sec:computational_efficiency}, Computational Efficiency) are obtained via CPU-restricted simulation and ONNX Runtime benchmarking rather than measurements on physical Raspberry Pi or Jetson hardware; simulated timings can differ from real devices due to thermal throttling, memory bandwidth, and OS scheduling effects. Third, the dataset spans 15 phantom subjects, which, while sufficient for LOSO cross-validation, is small relative to typical clinical imaging datasets and limits statistical power: with 15 paired folds and Holm correction, pairwise Wilcoxon tests (Fig.~\ref{fig:loso_wilcoxon_heatmap}) cannot separate the leading models from one another, so their relative ranking should be interpreted as descriptive rather than confirmatory. In addition, ConvectionBioheat and SpatialKANBioheat reach implausibly low scalar errors ($<$0.05\,K) on held-out sequence US\_001, and their field MAE is similarly low; we treat these values as a suspected evaluation artifact pending further investigation. Fourth, as discussed above, the scalar KAN-ResNet head is numerically unstable without strong physical regularization, indicating that KAN-based heads are not yet a drop-in replacement for MLP heads in this domain. Fifth, the original LOSO numbers reported in Section~\ref{sec:results} were obtained without weight decay or data augmentation; Section~\ref{sec:experiments} and Table~\ref{tab:loso_regularized} report the effect of adding these regularizers for four architectures from a single seed; the physics-informed and spatial models have not yet been retrained under this regime, and multi-seed repetitions are needed to separate the regularization effect from seed variance. Finally, our uncertainty quantification methods (Deep Ensembles, BNNs, B-PINN) are evaluated only in terms of calibration metrics (NLL, PICP, MPIW) on phantom data; their reliability under distribution shift (e.g., novel tissue types or ablation devices) has not been assessed.
+The corrected benchmark has several limitations. All data come from agar
+phantoms rather than ex-vivo or in-vivo tissue, and temperature labels are
+available only at probe locations; spatial predictions were not validated
+against a dense temperature field. The benchmark covers two architectures and
+one seed, so it does not support conclusions about other models, seed
+variability, or statistical differences between architectures. US\_001 has
+only two probe readings and is ineligible for the four-probe endpoint.
+Video-to-log alignment is based on proportional frame/log indexing and has
+not been independently validated using timestamps. These results therefore
+do not establish clinical performance. Simulated edge timings also require
+validation on physical devices before deployment claims can be made.
 
 \section{Conclusion}
-We studied ultrasound temperature regression on agar phantoms. The mixed-subject
-results are exploratory; neither they nor the legacy LOSO scores establish
-accuracy on unseen subjects or clinical readiness. The corrected protocol
-compares predictions with measured probe temperatures, not with a dense
-temperature field. Model rankings and regularization effects will be reassessed
-after a complete corrected LOSO benchmark. Simulated edge timings do not
-replace measurements on physical devices, and predictive intervals require
-independent calibration checks.
+We report a corrected two-model LOSO benchmark for ultrasound temperature
+regression on agar phantoms. Across 14 sequences with four available probes,
+the per-fold four-probe mean MAE was $11.36 \pm 6.92$ K for CNNLSTM and
+$8.74 \pm 4.76$ K for SimpleResNet; individual-probe MAE was $16.26 \pm 7.22$
+K and $13.94 \pm 6.03$ K, respectively. These single-seed measurements are
+limited to probe readings and do not establish model superiority, dense-field
+accuracy, clinical readiness, or performance of the other architectures.
+Independent synchronization checks, additional seeds, and physical-device
+validation remain necessary.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

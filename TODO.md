@@ -5,8 +5,8 @@ Current numbers: [docs/RESULTS.md](docs/RESULTS.md). Last reviewed: 2026-11-02.
 
 ## 1. Results & science (highest priority)
 
-The historical LOSO scores are invalidated. The corrected checkpoint pilots
-in [docs/RESULTS.md](docs/RESULTS.md) are diagnostic only.
+The historical LOSO scores are invalidated. The corrected two-model campaign
+and its limitations are in [docs/RESULTS.md](docs/RESULTS.md).
 
 - [x] Correct held-out alignment, input masking, and probe-only scoring;
   run checkpoint pilots without overwriting historical files.
@@ -15,10 +15,12 @@ in [docs/RESULTS.md](docs/RESULTS.md) are diagnostic only.
   validation by whole sequence, and verify with fresh GPU smoke tests.
 - [ ] Adapt the remaining architectures' losses and output contracts to
   measured targets before including them in the corrected benchmark.
-- [ ] Retrain and score all eligible folds with fixed seeds and verified
-  checkpoint provenance. Keep US_001 out of the four-probe endpoint and
-  report it separately. Replace legacy paper figures and statistics only
-  after this rerun.
+- [x] Retrain and score all folds for CNNLSTM and SimpleResNet with seed 42;
+  report US_001 separately from the four-probe endpoint.
+- [x] Integrate the corrected two-model results into the manuscript and remove
+  unsupported historical comparisons.
+- [ ] Independently validate frame/log synchronization and checkpoint
+  provenance; repeat the corrected benchmark across seeds.
 
 - [ ] **Disentangle the regularization ablation.** Weight decay and augmentation
   were changed together with a single seed. Run SimpleResNet + CNNLSTM with

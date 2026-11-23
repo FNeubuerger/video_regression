@@ -3,6 +3,38 @@
 This file is the single place for headline numbers. Raw per-fold CSVs live in
 [`results/`](../results/); paper tables in [`paper/tables/`](../paper/tables/).
 
+## Corrected two-model LOSO campaign
+
+All 30 fresh runs completed: CNNLSTM and SimpleResNet, one held-out sequence
+at a time, seed 42. Every test window was scored. Two non-test sequences
+were reserved for validation and checkpoint selection; the other 12 were
+used for fitting. Training used AdamW (learning rate 0.001, weight decay 0),
+batch size 32, no augmentation, artifact masking, and at most 10 epochs.
+
+| Model | Four-probe mean MAE | Individual-probe MAE |
+|---|---:|---:|
+| CNNLSTM | 11.36 ± 6.92 K | 16.26 ± 7.22 K |
+| SimpleResNet | 8.74 ± 4.76 K | 13.94 ± 6.03 K |
+
+Values are unweighted mean ± sample standard deviation of per-fold MAEs for
+the 14 sequences with all four probes. The first metric compares predicted
+and measured four-probe means per last-frame window; the second measures
+individual readings. US_001 is excluded from both columns because M3/M4 are
+missing; its individual-probe MAE is 36.82 K and 36.90 K respectively.
+These single-seed phantom results do not validate clinical performance, a
+dense field, or the legacy comparisons.
+
+The [fold plot](../paper/figures/loso_corrected_folds.png) and
+[summary table](../paper/tables/loso_corrected.tex) are regenerated with
+`uv run --locked python -m evaluation.plot_corrected_loso`; the source is
+the 30 `baseline-b5434ab-*` fold CSVs in
+[`results/loso_corrected/`](../results/loso_corrected/). The run name records
+the initial upstream base, not an exact source snapshot: the campaign began
+with the corrected trainer uncommitted on `b5434ab`; later folds recorded
+`2ed3a2e`. Checkpoint configuration records and weights remain local in the
+git-ignored checkpoint directory. Video-to-log alignment uses proportional
+frame/log indexing, which has not been independently validated by timestamps.
+
 ## Corrected LOSO retraining smoke tests
 
 CNNLSTM and SimpleResNet were trained from scratch on the second H200 with
