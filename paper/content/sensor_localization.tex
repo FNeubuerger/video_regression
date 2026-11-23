@@ -5,20 +5,31 @@ of this average frame is used to locate the brightest horizontal band; the
 image is then cropped to a region extending 180 pixels above and below that
 location (clipped at the image boundaries). Sensor candidates are extracted
 from the averaged crop after contrast-limited adaptive histogram
-equalization, Gaussian smoothing, and binary thresholding. Contours with
-areas between 20 and 5000 pixels are retained, and candidates with an
-enclosing-circle radius greater than 60 pixels are discarded.
+equalization (clip limit 2.0, $8 \times 8$ tile grid), Gaussian smoothing
+with a $5 \times 5$ kernel, and binary thresholding at intensity 200.
+Contours with areas between 20 and 5000 pixels are retained, and candidates
+with an enclosing-circle radius greater than 60 pixels are discarded.
 
-If exactly four candidates remain, they are used directly. If more remain,
-the four largest candidates among the 12 largest are selected as the group
-with the highest axis-aligned rectangularity score. This score favours
-similar opposing side lengths and diagonals, and horizontal and vertical
-alignment. Fewer than four candidates do not yield a complete sensor
-localisation. The selected points are ordered by image position: the upper
-row from left to right is labelled M1 and M2, and the lower row from left to
-right is labelled M3 and M4. Their center coordinates are stored in
-\texttt{sensor\_coordinates.json} in pixels relative to the cropped video. A
-visualization with the detected locations is also saved for inspection.
+If exactly four candidates remain, they are used directly without a
+rectangularity check. If more than four remain, candidates are ranked by
+contour area, the 12 largest are retained, and all four-candidate
+combinations from this subset are evaluated. For each combination, the points
+are ordered into upper and lower rows by image position. The score is
+\[
+S = \frac{1}{1 + \Delta_w + \Delta_h + \Delta_d + 2P_{\mathrm{align}}},
+\]
+where $\Delta_w$ and $\Delta_h$ are the differences between opposing side
+lengths, $\Delta_d$ is the difference between the two diagonal lengths, and
+$P_{\mathrm{align}}$ is the sum of normalized deviations from horizontal and
+vertical alignment. Length differences are normalized by the mean side
+length. The combination with the highest score is selected only if
+$S > 0.1$; otherwise, localization fails. Fewer than four candidates also do
+not yield a complete sensor localisation. The selected points are ordered by
+image position: the upper row from left to right is labelled M1 and M2, and
+the lower row from left to right is labelled M3 and M4. Their center
+coordinates are stored in \texttt{sensor\_coordinates.json} in pixels relative
+to the cropped video. A visualization with the detected locations is also
+saved for inspection.
 
 During dataset loading, these coordinates are scaled to the model input
 resolution and used to place the corresponding M1--M4 temperature readings
