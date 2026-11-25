@@ -87,7 +87,7 @@ The loss includes a learnable time-independent source term $Q_{met}$:
 \begin{equation}
     \frac{\partial T}{\partial t} + \vec{v} \cdot \nabla T = \beta \nabla^2 T - \alpha(T - T_{arterial}) + Q_{met}
 \end{equation}
-This constant is not separately identifiable as metabolic heating or microwave absorption.
+This source term is not separately identifiable as metabolic heating or microwave absorption.
 The implemented residual does not explicitly include the spatial distribution of microwave energy deposition.
 
 %\paragraph{Inverse Physics and Spatial Parameter Discovery}
