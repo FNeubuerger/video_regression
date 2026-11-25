@@ -236,8 +236,8 @@ the metrics below; no uncertainty-calibration results are reported here.
 
     \item \textbf{Negative Log Likelihood (NLL)}: Quantifies how well a
     predictive distribution assigns probability to the observed values and
-    penalizes overconfident errors. A lower NLL alone does not establish
-    calibration.
+    penalizes overconfident errors. The expression below assumes a Gaussian
+    predictive distribution; a lower NLL alone does not establish calibration.
     \begin{equation}
         \text{NLL} = \frac{1}{N} \sum_{i=1}^{N} \left( \frac{\log(2\pi\sigma_i^2)}{2} + \frac{(y_i - \mu_i)^2}{2\sigma_i^2} \right)
     \end{equation}

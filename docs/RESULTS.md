@@ -42,8 +42,8 @@ frame/log indexing, which has not been independently validated by timestamps.
 
 CNNLSTM and SimpleResNet were freshly trained on the second H200 with seed 42
 and artifact masking, using the initialization described above. The loss
-matches the four outputs to measured
-final-frame thermometry, excluding missing readings. Checkpoints were
+matches the four outputs to measured final-frame thermometry, excluding
+missing readings. Checkpoints were
 selected by measured-probe MSE on whole validation sequences US_008 and
 US_009, disjoint from both training and test.
 

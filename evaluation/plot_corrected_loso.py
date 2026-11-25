@@ -77,6 +77,7 @@ def generate(df, figure_path, table_path):
     lines = [
         r"\begin{table}[t]",
         r"\centering",
+        r"\setlength{\tabcolsep}{4pt}",
         r"\caption{Corrected LOSO results: mean $\pm$ standard deviation "
         r"of per-fold MAEs across 14 four-probe-eligible sequences.}",
         r"\label{tab:corrected_loso}",
