@@ -2,32 +2,42 @@
 \label{sec:data_capture}
 
 \subsection{Tissue-Mimicking Phantoms}
-The experiments were conducted on protein-doped agar phantoms.
-The agar (manufacturer, product, and grade: XXXX) provided a solid, tissue-mimicking
-medium, while egg white (Liquid Egg Whites, GymBeam Germany GmbH, Kempen, Germany) produced
-a visible coagulation pattern after microwave heating. 
-The recipe and fabrication procedure are provided in the Supplementary Material. 
-The phantoms were cast in a 3D-printed mold and allowed to set at room temperature (22\,$^\circ$C) before use.
+The experimental descriptions refer to protein-doped agar phantoms. The draft
+identifies the additive as liquid egg white (Liquid Egg Whites, GymBeam
+Germany GmbH, Kempen, Germany), while a handwritten preparation note uses the
+term egg yolk. Whether these describe the same formulation, the recipe used
+for each recording, and the agar manufacturer and grade require confirmation.
+The reported preparation procedure is summarized in the Supplementary Material.
+The phantoms were cast in a 3D-printed mold and allowed to set at room
+temperature (22\,$^\circ$C) before use.
 
 \subsection{Experimental Setup}
 A custom 3D-printed holder was used to position the phantom, microwave ablation
-(MWA) antenna, ultrasound probe, and four fiber-optic temperature probes for punctual temperature monitoring.
-The
-holder includes guides for repeatable probe placement and a support for the
-ultrasound probe. Before each trial, the antenna path was made using a 12 Gauge biopsy
-needle to reduce displacement of the phantom and temperature probes during antenna insertion. 
-The antenna was inserted to a consistent depth of (XX\,mm) using a depth mark. The four
-temperature probes were positioned to the right of the antenna, at a
-perpendicular distance of (XX\,mm) and an in-plane distance of (XX\,mm)-
-The sensors were numbered 1–4 starting at the upper left and arranged symmetrically around the antenna active zone.
+(MWA) antenna, ultrasound probe, and four fiber-optic temperature probes for
+point-wise temperature monitoring. The holder includes guides for repeatable
+probe placement and a support for the ultrasound probe. Before each trial, the
+antenna path was made using a 12-gauge biopsy needle to reduce displacement of
+the phantom and temperature probes during antenna insertion. The antenna was
+inserted using a depth mark. The four temperature probes were positioned to
+the right of the antenna and numbered 1--4 starting at the upper left. The
+insertion depth, probe offsets, and antenna geometry are not specified in the
+available records and require confirmation.
 MWA was delivered using a 2.45 GHz water-cooled microwave ablation system (Saberwave ECO-200G, ECO Medical Technology, Nanjing, China) and an antenna.
-The ultrasound images were acquired with a handheld US scanner (GE Vscan Air CL, GE HealthCare Technologies Inc, Chicago, United States of America) as video sequences with a frame rate of 30\,fps.
-The scanner was connected to a tablet through its companion application (GE Vscan Air CL, GE HealthCare Technologies Inc, Chicago, United States of America) via bluetooth.
-Because the application limits individual video recordings to 10 seconds, the display was recorded using the tablets screen-capture software to retain the full ablation session.
+The ultrasound images were acquired with a handheld US scanner (GE Vscan Air
+CL, GE HealthCare Technologies Inc, Chicago, United States of America).
+The setup notes give a nominal imaging rate of 30\,fps. The scanner was
+connected to a tablet through its companion application. Because the
+application limits individual video recordings to 10 seconds, the tablet
+display was screen-recorded to retain the full ablation session. The video
+files report an average rate of approximately 59.8\,fps; the number of
+independent ultrasound frames represented by those recordings requires
+verification.
  
-The four fiber-optic temperature probes  were connected to a thermometer (COMEM Optocon GmbH, Dresden, Germany) recording at 250 ms intervals.
-The thermometer was connected to a computer via USB for temperature logging using software (FOTEMP ASSISTANT 2, Micronor Sensors Inc., Ventura, United States of America).
-Temperature readings were recorded at intervals of 250\,ms. 
+The four fiber-optic temperature probes were connected to a thermometer
+(COMEM Optocon GmbH, Dresden, Germany) recording at 250\,ms intervals.
+The thermometer was connected to a computer via USB for temperature logging
+using FOTEMP ASSISTANT 2 (Micronor Sensors Inc., Ventura, United States of
+America).
 
 \begin{figure*}[t]
     \begin{minipage}[t]{0.68\textwidth}
@@ -47,11 +57,14 @@ Temperature readings were recorded at intervals of 250\,ms.
 \end{figure*}
 
 \subsection{Ablation and Data Acquisition}
-Ultrasound video and temperature logging were initiated at the start of each MWA treatment and continued during heating. Each ablation lasted 10 minutes
-The nominal power settings represented in the collected trials ranged from 25\,W to 50\,W in 5\,W increments. 
-The four fiber-optic probes provided point-wise temperature measurements, which were paired with the corresponding ultrasound video frames for supervised temperature estimation. Figure
-\ref{fig:representative_bmode} shows a representative B-mode frame with the
-antenna track and temperature-probe locations visible in the phantom.
+Ultrasound video and temperature logging were initiated at the start of each
+MWA treatment and continued during heating. The recording names identify
+US\_001--US\_009 as 30\,W, 10-minute trials and US\_010--US\_015 as
+5-minute trials at 25, 30, 35, 40, 45, and 50\,W, respectively. These are
+nominal settings. The four fiber-optic probes provided point-wise temperature
+measurements, which were paired with ultrasound frames for supervised
+temperature estimation. Figure~\ref{fig:representative_bmode} shows a
+representative B-mode frame with the antenna track and probe locations.
 
 \begin{figure}[t]
     \centering
@@ -61,12 +74,10 @@ antenna track and temperature-probe locations visible in the phantom.
     \label{fig:representative_bmode}
 \end{figure}
 
-The dataset comprises 15 phantom subjects and 53,878 sequence samples from
-multiple trials with different power settings and phantom compositions.
-These data represent the heating phase; a post-ablation cooling phase was not
-recorded.
+The dataset comprises 15 phantom recordings and 53,878 five-frame windows
+sampled with a stride of eight recorded frames. These data represent the
+heating phase; a post-ablation cooling phase was not recorded.
 
-%das gehört nicht in den aufbau
 The measurements provide
 temperature labels at the probe locations rather than a directly measured
 spatial temperature field. Consequently, spatial temperature maps predicted

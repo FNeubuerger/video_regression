@@ -1,6 +1,9 @@
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.7\linewidth]{figures/preprocessing_pipeline.png}
-\caption{Data Preprocessing Pipeline. Ultrasonic video frames are processed to extract (1) RGB channels normalized via ImageNet statistics, and (2) dense optical flow fields (Farneback algorithm) capturing motion-induced temperature cues. The 5-channel input representation explicitly encodes both appearance and temporal dynamics, enabling the network to detect subtle convective heat patterns and flow artifacts.}
+\caption{Conceptual five-channel input representation using example unmasked
+frames and Farneback optical flow. In the corrected benchmark, RGB values are
+scaled to $[0,1]$ and probe regions are masked before flow is computed.
+Image motion is not a direct measurement of convection.}
 \label{fig:preprocessing_pipeline}
 \end{figure}

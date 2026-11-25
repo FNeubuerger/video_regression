@@ -1,7 +1,9 @@
 \section{Supplementary Material: Model Architectures and Data Pipeline}
 \label{sec:supplementary}
 
-This section details the data preprocessing pipeline and the specific architectures of the deep learning models evaluated in the study. All models are implemented in PyTorch and were trained on ultrasound video sequences acquired during phantom heating.
+This section details the data preprocessing pipeline and model architectures.
+The corrected benchmark evaluates CNNLSTM and SimpleResNet; the other
+architectures are described as candidates for corrected evaluation.
 
 \subsection{Data Processing Pipeline}
 The input to the models consists of ultrasound video sequences. The preprocessing pipeline transforms raw video frames into structured tensors suitable for training.
@@ -9,9 +11,12 @@ The input to the models consists of ultrasound video sequences. The preprocessin
 \subsubsection{Preprocessing (Level 0 $\to$ Level 1)}
 \begin{itemize}
     \item \textbf{Input}: Raw ultrasound video frames (screen-captured video).
-    \item \textbf{Cropping}: A Region of Interest (ROI) of size $64 \times 64$ pixels is cropped around the subject center.
-    \item \textbf{Artifact Masking}: Metal reference artifacts are identified via thresholding and masked to zero to prevent model confusion.
-    \item \textbf{Normalization}: Image intensities are normalized using statistics computed from the training set.
+    \item \textbf{Cropping}: A vertical band around the brightest horizontal
+    image region is cropped and subsequently resized to $64 \times 64$ pixels.
+    \item \textbf{Artifact Masking}: A $5 \times 5$ pixel region centered on
+    each detected probe is zeroed in the resized RGB frame.
+    \item \textbf{Scaling}: RGB values are divided by 255; no ImageNet or
+    training-set normalization is applied in the corrected benchmark.
 \end{itemize}
 
 \subsubsection{Input Representation}
@@ -32,8 +37,12 @@ The `SequenceHeatmapDataset` loader constructs the input tensor $X \in \mathbb{R
 \subsubsection{Standard Models (Scalar Regression)}
 These models predict a vector of 4 scalar temperature values corresponding to sensor locations.
 \begin{itemize}
-    \item \textbf{SimpleResNet}: A frame-based ResNet-18 adapted for 5-channel input. Predicts 4 values per frame: $Y \in \mathbb{R}^{B \times 4}$.
-    \item \textbf{CNN-LSTM}: Combines a ResNet encoder with an LSTM temporal aggregator. The LSTM processes the sequence of features and outputs the final temperature state: $Y \in \mathbb{R}^{B \times 4}$.
+    \item \textbf{SimpleResNet}: A pretrained ResNet-18 adapted for 5-channel
+    input. It predicts 4 values from the last frame:
+    $Y \in \mathbb{R}^{B \times 4}$.
+    \item \textbf{CNN-LSTM}: A three-layer CNN encodes each frame and an LSTM
+    aggregates the resulting features. The final state predicts
+    $Y \in \mathbb{R}^{B \times 4}$.
 \end{itemize}
 
 \subsubsection{Bayesian Models (Uncertainty Quantification)}
@@ -50,7 +59,7 @@ To quantify predictive uncertainty, we employ Variational Inference.
     \item \textbf{Physics-Informed Loss (Bioheat)}:
     Models are trained with a composite loss function:
     $$ \mathcal{L} = \mathcal{L}_{MSE} + \lambda_{phys} \mathcal{L}_{bioheat} $$
-    where $\mathcal{L}_{bioheat}$ penalizes a reduced, Pennes-inspired residual. The implemented model includes temporal change, spatial diffusion, a perfusion-like relaxation term, and a learnable constant source, with an optional image-flow advection term. It does not explicitly model the microwave heat-source distribution. Since the agar phantoms are not perfused and the flow channels are derived from ultrasound image motion, these terms are phenomenological rather than direct measurements of tissue perfusion or material properties.
+    where $\mathcal{L}_{bioheat}$ penalizes a reduced, Pennes-inspired residual. The implemented model includes temporal change, spatial diffusion, a perfusion-like relaxation term, and a learnable time-independent source, with an optional image-flow advection term. It does not explicitly model the microwave heat-source distribution. Since the agar phantoms are not perfused and the flow channels are derived from ultrasound image motion, these terms are phenomenological rather than direct measurements of tissue perfusion or material properties.
 \end{itemize}
 
 \subsection{Experimental Setup}
@@ -75,7 +84,8 @@ To quantify predictive uncertainty, we employ Variational Inference.
 \subsubsection{Phantom Fabrication and Post-Ablation Inspection}
 \label{sec:phantom_fabrication}
 
-The tissue-mimicking phantom was prepared from agar, water, and egg white. 
+One preparation description specifies agar, water, and egg white; its
+assignment to individual recordings has not been verified.
 First, 25\,g of agar was mixed with 100\,ml of cold water and allowed to hydrate for 10 minutes.
 The hydrated mixture was added to 500\,ml of boiling water while stirring.
 It was heated on a hot plate with a magnetic stirrer and held at 95\,$^\circ$C for at least 2
@@ -86,6 +96,8 @@ This step was performed after cooling to avoid premature protein coagulation; si
 The mixture was poured into a 3D-printed mold and left at room temperature (22\,$^\circ$C)
 until set.
 Figure \ref{fig:phantom_mold} shows the mold design.
+Another handwritten note lists 30\,g agar and labels the egg ingredient as
+yolk. The actual ingredient and per-recording recipe require confirmation.
 
 After each ablation, the phantom was allowed to cool for 24 hours at (8\,$^\circ$C).
 Coagulated egg white provided a visible qualitative marker of the heated region. 
