@@ -10,6 +10,9 @@ at a time, seed 42. Every test window was scored. Two non-test sequences
 were reserved for validation and checkpoint selection; the other 12 were
 used for fitting. Training used AdamW (learning rate 0.001, weight decay 0),
 batch size 32, no augmentation, artifact masking, and at most 10 epochs.
+RGB inputs were scaled to [0, 1], without ImageNet normalization. CNNLSTM
+was initialized randomly; SimpleResNet used ImageNet-pretrained ResNet-18
+weights with newly initialized flow-channel weights and regression layers.
 
 | Model | Four-probe mean MAE | Individual-probe MAE |
 |---|---:|---:|
@@ -37,9 +40,10 @@ frame/log indexing, which has not been independently validated by timestamps.
 
 ## Corrected LOSO retraining smoke tests
 
-CNNLSTM and SimpleResNet were trained from scratch on the second H200 with
-seed 42 and artifact masking. The loss matches the four outputs to measured
-final-frame thermometry, excluding missing readings. Checkpoints were
+CNNLSTM and SimpleResNet were freshly trained on the second H200 with seed 42
+and artifact masking, using the initialization described above. The loss
+matches the four outputs to measured final-frame thermometry, excluding
+missing readings. Checkpoints were
 selected by measured-probe MSE on whole validation sequences US_008 and
 US_009, disjoint from both training and test.
 

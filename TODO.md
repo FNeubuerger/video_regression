@@ -82,7 +82,13 @@ and its limitations are in [docs/RESULTS.md](docs/RESULTS.md).
 
 ## 6. Paper
 
-- [ ] Measure edge latency on real hardware or label all FPS numbers as simulated.
+- [ ] Confirm the agar manufacturer and grade, egg ingredient and recipe for
+  each recording, antenna geometry and insertion depth, and probe offsets.
+  The handwritten preparation note and manuscript describe different recipes.
+- [ ] Verify the independent ultrasound frame rate against the approximately
+  59.8 fps screen recordings and the 30 fps setup note.
+- [ ] Measure end-to-end latency on real hardware using corrected checkpoints;
+  the archived model-only FPS estimates are simulated.
 
 ## 7. XAI (merged from `feature/xai-integration`, low priority)
 

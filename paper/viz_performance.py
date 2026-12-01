@@ -133,7 +133,7 @@ def plot_edge_fps(edge_df, output_path):
     # Filter for ONNX (usually best)
     plot_df = edge_df[edge_df["format"] == "ONNX"].copy()
     if plot_df.empty:
-        plot_df = edge_df
+        raise ValueError("No ONNX results available for the edge throughput plot")
 
     plt.figure(figsize=(12, 6))
 
@@ -142,12 +142,12 @@ def plot_edge_fps(edge_df, output_path):
     )
 
     plt.yscale("log")
-    plt.title("Estimated Inference Speed on Edge Devices (Log Scale, ONNX)")
-    plt.ylabel("Frames Per Second (Log Scale)")
+    plt.title("Simulated Model-Only Throughput (Log Scale, ONNX)")
+    plt.ylabel("Inference Requests per Second (Log Scale)")
     plt.xlabel("Model")
     plt.xticks(rotation=45)
 
-    plt.axhline(y=30, color="r", linestyle="--", label="Real-time (30 FPS)")
+    plt.axhline(y=30, color="r", linestyle="--", label="30 requests/s reference")
     plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
 
     plt.tight_layout()

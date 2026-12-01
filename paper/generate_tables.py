@@ -175,7 +175,7 @@ def generate_edge_table(edge_df, output_file):
 
     onnx_df = edge_df[edge_df["format"] == "ONNX"].copy()
     if onnx_df.empty:
-        onnx_df = edge_df  # fallback
+        raise ValueError("No ONNX results available for the edge throughput table")
 
     # Pivot: index=model, columns=device, values=simulated_fps
     pivot = onnx_df.pivot_table(
@@ -185,12 +185,14 @@ def generate_edge_table(edge_df, output_file):
     latex = r"""
 \begin{table}[h]
 \centering
-\caption{Estimated Inference Speed (FPS) on Edge Devices (ONNX Runtime, Float32).}
+\caption{Archived simulated model-only throughput (requests/s, called FPS in
+the archive; ONNX Runtime, Float32), rounded to one decimal. These are not
+measurements on the devices.}
 \label{tab:edge_fps}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lccc}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc}
 \hline
-\textbf{Model} & \textbf{RPi 4 (CPU)} & \textbf{Jetson Nano} & \textbf{Orin Nano} \ \hline
+\textbf{Model} & \textbf{RPi 4 (CPU)} & \textbf{Jetson Nano} & \textbf{Orin Nano} \\
+\hline
 """
     # Iterate through models in pivot
     for model_name, row in pivot.iterrows():
@@ -204,11 +206,10 @@ def generate_edge_table(edge_df, output_file):
         nano_str = f"{nano:.1f}" if not pd.isna(nano) else "-"
         orin_str = f"{orin:.1f}" if not pd.isna(orin) else "-"
 
-        latex += f"{model_name} & {pi_str} & {nano_str} & {orin_str} \\\n"
+        latex += f"{model_name} & {pi_str} & {nano_str} & {orin_str} " + r"\\" + "\n"
 
     latex += r"""\hline
-\end{tabular}%
-}
+\end{tabular*}
 \end{table}
 """
     with open(output_file, "w") as f:

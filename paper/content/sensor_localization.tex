@@ -1,5 +1,5 @@
-The four fibre-optic probe locations are identified separately in each
-ultrasound recording by image-based preprocessing. The first 20 frames are
+The repository's preprocessing identifies the four fibre-optic probe locations
+separately in each ultrasound recording. Up to the first 20 frames are
 averaged to reduce frame-to-frame variation. A vertical intensity projection
 of this average frame is used to locate the brightest horizontal band; the
 image is then cropped to a region extending 180 pixels above and below that
@@ -10,19 +10,20 @@ with a $5 \times 5$ kernel, and binary thresholding at intensity 200.
 Contours with areas between 20 and 5000 pixels are retained, and candidates
 with an enclosing-circle radius greater than 60 pixels are discarded.
 
-If exactly four candidates remain, they are used directly without a
-rectangularity check. If more than four remain, candidates are ranked by
-contour area, the 12 largest are retained, and all four-candidate
-combinations from this subset are evaluated. For each combination, the points
-are ordered into upper and lower rows by image position. The score is
+If at least four candidates remain, they are ranked by contour area and at
+most the 12 largest are retained. All four-candidate combinations from this
+subset are evaluated, including the single combination when exactly four
+candidates remain. For each combination, the points are ordered into upper
+and lower rows by image position. The score is
 \[
 S = \frac{1}{1 + \Delta_w + \Delta_h + \Delta_d + 2P_{\mathrm{align}}},
 \]
 where $\Delta_w$ and $\Delta_h$ are the differences between opposing side
 lengths, $\Delta_d$ is the difference between the two diagonal lengths, and
-$P_{\mathrm{align}}$ is the sum of normalized deviations from horizontal and
-vertical alignment. Length differences are normalized by the mean side
-length. The combination with the highest score is selected only if
+$P_{\mathrm{align}}$ is the sum of deviations from horizontal and vertical
+alignment. Length differences are normalized by the mean side length; each
+alignment deviation is divided by the corresponding side length or 10 pixels,
+whichever is larger. The combination with the highest score is selected only if
 $S > 0.1$; otherwise, localization fails. Fewer than four candidates also do
 not yield a complete sensor localisation. The selected points are ordered by
 image position: the upper row from left to right is labelled M1 and M2, and

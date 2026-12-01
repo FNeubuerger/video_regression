@@ -6,6 +6,12 @@
 
 - **Changes in recipe over time:** Limitation of the amount of agar to 20g/25g; Series of measurements with different phantom compositions still pending
 
+The manuscript describes 25 g agar and egg white, whereas the
+[handwritten preparation note](../experiment/tempFileForShare_20260122-101804.jpg)
+lists 30 g agar and calls the egg ingredient "Eigelb" (yolk). Confirm the
+ingredient and the recipe used for each recording before treating either
+description as definitive.
+
 **Phantom preparation (proposed protocol)**
 
 - **Hydration:** Mix agar powder with 100 mL cold water and allow to hydrate for 10 min.
@@ -34,7 +40,11 @@
 
 **Data acquisition & synchronization**
 
-- **Sampling rates:** Temperature logged at 250 ms intervals; ultrasound at 30 fps. Implement timestamping or trigger signals to enable temporal alignment between thermometry and imaging.
+- **Sampling rates:** Temperature logged at 250 ms intervals; setup notes give
+  30 fps for ultrasound. The screen-recorded videos report approximately 59.8
+  fps in their metadata; the rate of independent ultrasound frames is
+  unverified. Implement timestamping or trigger signals to enable temporal
+  alignment between thermometry and imaging.
 - **Recommendation:** Log system times from the ultrasound tablet and the thermometry acquisition computer; perform a synchronization test (e.g., audible/visual trigger) before experiments.
 
 **Safety & handling**

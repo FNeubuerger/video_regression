@@ -15,7 +15,7 @@
 
 \begin{document}
 
-\title{Hybrid CNN-LSTM and Physics-Informed Architectures for Real-Time Tumor Ablation Monitoring on Edge Devices}
+\title{Ultrasound Video-Based Temperature Regression in Microwave Ablation Phantoms}
 
 \author{\IEEEauthorblockN{Felix Neubürger}
 \IEEEauthorblockA{\textit{Department of Engineering and Economics} \\
@@ -73,15 +73,18 @@ In procedures like High-Intensity Focused Ultrasound (HIFU), RFA and MWA, precis
 
 A major constraint in clinical deployment is data privacy. Transmitting sensitive patient data to cloud servers for processing poses significant security risks and regulatory hurdles. Therefore, inference must be performed locally on edge devices. Furthermore, to ensure widespread accessibility, these devices must be cost-effective and easily retrofittable to existing ultrasonic machines. This necessitates models that are not only accurate but also lightweight enough to run on low-cost hardware like the Raspberry Pi or Jetson Nano.
 
-Finally, for clinical adoption, black-box predictions are insufficient. We emphasize the need for a transparent monitoring system by integrating Uncertainty Quantification (UQ), providing clinicians with confidence intervals alongside temperature estimates.
+Finally, reliability motivates future uncertainty quantification (UQ).
+The deterministic models evaluated here do not provide validated clinical
+prediction intervals.
 
 We address these challenges by:
 \begin{itemize}
-    \item Proposing a custom, lightweight CNN-LSTM architecture optimized for ultrasonic video regression on fast edge hardware.
-    \item Evaluating physics-inspired training objectives that combine data error with reduced bioheat residuals, image-flow terms, and spatial smoothness priors.
-    \item Evaluating Kolmogorov--Arnold Network (KAN) heads and Liquid Time Constant (LTC) temporal models to capture interpretable nonlinear dynamics and continuous-time heating behavior.
-    \item Incorporating probabilistic modeling through Deep Ensembles, Bayesian Neural Networks, and Bayesian Physics-Informed Neural Networks (B-PINNs).
-    \item Benchmarking end-to-end deployment speed using ONNX export and ONNX Runtime across simulated Raspberry Pi 4, Jetson Nano, and Orin Nano profiles.
+    \item Evaluating a lightweight CNN-LSTM and a ResNet baseline with
+    corrected, probe-based leave-one-sequence-out validation.
+    \item Describing physics-inspired, KAN, LTC, and probabilistic extensions
+    that remain to be evaluated under the corrected protocol.
+    \item Reporting archival model-only throughput estimates for simulated
+    Raspberry Pi 4, Jetson Nano, and Orin Nano profiles.
 \end{itemize}
 
 \section{Related Work}
@@ -138,24 +141,41 @@ This study aims to address the following key research questions:
 \section{Proposed Methodology}
 
 \subsection{System Overview}
-Our proposed system is designed for real-time, privacy-preserving temperature monitoring. The pipeline consists of three main stages:
+The proposed pipeline aims at local temperature estimation from ultrasound
+video. The present study uses recorded phantom data and does not demonstrate
+an on-device clinical system. Its main components are:
 \begin{enumerate}
-    \item \textbf{Acquisition \& Preprocessing}: Raw ultrasonic video frames are captured and processed on-device. We compute dense optical flow to capture temporal dynamics explicitly.
-    \item \textbf{Hybrid Inference}: A specialized neural network, combining Convolutional (spatial) and Recurrent (temporal) layers, processes the video stream and optionally applies KAN or LTC components for interpretable and continuous-time modeling.
-    \item \textbf{Probabilistic Output}: The model outputs not just a temperature estimate, but also a confidence interval, enabling clinicians to assess the reliability of the reading.
+    \item \textbf{Acquisition \& Preprocessing}: Screen-recorded ultrasound
+    frames are cropped, masked at probe locations, and combined with dense
+    optical flow.
+    \item \textbf{Temperature Regression}: CNNLSTM or SimpleResNet predicts
+    four probe temperatures from each input window.
+    \item \textbf{Potential Extensions}: Physics-informed, KAN, LTC, and
+    probabilistic models are implemented but await corrected evaluation.
 \end{enumerate}
 
-Deployment viability is evaluated by exporting trained models to ONNX and measuring throughput with ONNX Runtime. This enables direct comparison between PyTorch and edge-optimized inference on simulated Raspberry Pi 4, Jetson Nano, and Orin Nano hardware profiles.
+Archived ONNX Runtime throughput estimates use simulated device profiles.
+Deployment viability on physical edge devices remains unverified.
 
 \subsection{Data Preprocessing and Input Representation}
 \input{content/sensor_localization}
 
-To capture both spatial features and temporal dynamics explicitly, we utilize a 5-channel input representation for all models. For a given video frame $I_t$ at time $t$, the input tensor $X_t \in \mathbb{R}^{5 \times H \times W}$ is constructed as follows:
+The corrected benchmark uses five-frame windows with a stride of eight
+recorded frames. Each input frame has five channels at $64 \times 64$ pixels:
 \begin{enumerate}
-    \item \textbf{RGB Channels (3)}: The standard image frame, resized to $64 \times 64$ pixels and normalized using ImageNet statistics.
-    \item \textbf{Optical Flow Channels (2)}: We compute dense optical flow $(dx, dy)$ between the previous frame $I_{t-1}$ and the current frame $I_t$ using the Farneback algorithm \cite{farneback2003two}. These channels encode apparent inter-frame image motion; they are not direct measurements of tissue motion, perfusion, or temperature.
+    \item \textbf{RGB Channels (3)}: The cropped frame is resized and scaled
+    from 8-bit values to $[0,1]$, without ImageNet normalization. A
+    $5 \times 5$ pixel region centered on each detected probe is zeroed.
+    \item \textbf{Optical Flow Channels (2)}: After masking, dense Farneback
+    flow $(dx,dy)$ is computed between consecutive frames
+    \cite{farneback2003two}. The RGB window is min--max rescaled for flow
+    computation, and the resulting displacements are divided by 20. Flow is
+    zero for the first frame of each window. These channels represent apparent
+    image motion, not direct measurements of tissue motion, perfusion, or
+    temperature.
 \end{enumerate}
-This preprocessing step adds a small computational overhead (approx. 0.82 ms on CPU) but significantly enriches the input data. All raw frames are resized to $64\times 64$ pixels to match the model input while preserving temporal and motion information. The resulting representation enables the network to leverage both appearance and motion cues, which are essential for stable temperature regression from noisy ultrasonic imagery.
+The archived deployment simulations below do not include the cost of this
+preprocessing.
 
 \input{content/figures_preprocessing}
 
@@ -189,15 +209,22 @@ validation; further seeds and independent verification of frame/log
 synchronization are needed.
 
 \subsection{Edge Inference Evaluation}
-To validate the suitability of our models for clinical edge deployment, we simulated a resource-constrained environment. Inference latency was measured on a standard CPU restricted to single-thread execution, mimicking the processing capabilities of embedded systems such as the Raspberry Pi 4 or NVIDIA Jetson Nano. This evaluation criteria focuses on the trade-off between predictive accuracy and real-time throughput (Frames Per Second).
+The archived deployment benchmark uses synthetic inputs and measures
+model-only inference on a host. Its emulator scales host latency using fixed
+device-profile slowdown factors and simulated jitter. The resulting FPS
+values are estimated model requests per second, not measurements on the named
+devices; they exclude video capture and preprocessing. The archived records
+do not establish that the benchmarked models are the corrected LOSO
+checkpoints.
 
-We also export trained models to the ONNX format using the repository's export pipeline and benchmark them with ONNX Runtime. These experiments measure inference latency (ms) and frames per second (FPS) across all models and platforms, comparing PyTorch and ONNX runtime execution. The resulting speedup factors reveal the practical gains from model serialization and operator fusion, which are especially pronounced on CPU-constrained devices. Detailed results are recorded in CSV format for aggregation and analysis.
-
-\subsection{Uncertainty Evaluation Metrics}
-To rigorously assess the quality of the uncertainty estimates and ensure clinical safety, we employ a set of metrics that quantify both predictive error and confidence calibration. For clinicians, the relationship between accuracy and "certainty" is critical to avoid harmful treatments based on overconfident model predictions.
+\subsection{Evaluation and Uncertainty Metrics}
+The corrected benchmark reports prediction errors at measured probes using
+MAE and RMSE. Future corrected uncertainty evaluations may additionally use
+the metrics below; no uncertainty-calibration results are reported here.
 
 \begin{itemize}
-    \item \textbf{Mean Absolute Error (MAE)}: The average magnitude of errors in temperature estimation. In a medical context, an MAE of $\le 1^\circ$C is often required for precise ablation monitoring.
+    \item \textbf{Mean Absolute Error (MAE)}: The average magnitude of errors
+    in temperature estimation.
     \begin{equation}
         \text{MAE} = \frac{1}{N} \sum_{i=1}^{N} |y_i - \hat{y}_i|
     \end{equation}
@@ -207,47 +234,59 @@ To rigorously assess the quality of the uncertainty estimates and ensure clinica
         \text{RMSE} = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (y_i - \hat{y}_i)^2}
     \end{equation}
 
-    \item \textbf{Negative Log Likelihood (NLL)}: Quantifies the "surprise" of the ground truth given the model's predicted distribution. For a medical professional, NLL is the most critical metric for trust: it penalizes models that are "confidently wrong." A lower NLL means the model's predicted uncertainty accurately mirrors its actual error.
+    \item \textbf{Negative Log Likelihood (NLL)}: Quantifies how well a
+    predictive distribution assigns probability to the observed values and
+    penalizes overconfident errors. The expression below assumes a Gaussian
+    predictive distribution; a lower NLL alone does not establish calibration.
     \begin{equation}
         \text{NLL} = \frac{1}{N} \sum_{i=1}^{N} \left( \frac{\log(2\pi\sigma_i^2)}{2} + \frac{(y_i - \mu_i)^2}{2\sigma_i^2} \right)
     \end{equation}
 
-    \item \textbf{Prediction Interval Coverage Probability (PICP)}: The empirical percentage of ground truth temperatures that fall within the predicted 95\% safety range ($\mu \pm 1.96\sigma$). If a model claims 95\% confidence, the PICP should be exactly 0.95. A value lower than this indicates the model is too "risky" or overconfident for clinical use.
+    \item \textbf{Prediction Interval Coverage Probability (PICP)}: The
+    empirical fraction of observations within a nominal 95\% prediction
+    interval. For a Gaussian predictive distribution, this interval is
+    $\mu \pm 1.96\sigma$. Coverage should be assessed against the nominal
+    level while accounting for sampling uncertainty.
     \begin{equation}
         \text{PICP} = \frac{1}{N} \sum_{i=1}^{N} \mathbb{I}(y_i \in [\mu_i - 1.96\sigma_i, \mu_i + 1.96\sigma_i])
     \end{equation}
 
-    \item \textbf{Mean Prediction Interval Width (MPIW)}: The average span of the predicted 95\% confidence interval. Clinically, a very wide width (high MPIW) means the model is "cowardly" or too uncertain to be useful, while a narrow width (low MPIW) indicates sharp, precise monitoring, provided the PICP is maintained.
+    \item \textbf{Mean Prediction Interval Width (MPIW)}: The average span of
+    the nominal 95\% prediction intervals. Width should be interpreted
+    together with coverage rather than in isolation.
     \begin{equation}
         \text{MPIW} = \frac{1}{N} \sum_{i=1}^{N} 2 \times 1.96\sigma_i
     \end{equation}
 \end{itemize}
 
-\subsection{Clinical Interpretation Guide}
-For medical practitioners, the interpretation of these statistical metrics can be mapped to safety and performance requirements:
-\begin{enumerate}
-    \item \textbf{Safety First (NLL \& PICP)}: In thermal ablation, underestimating temperature or overestimating model certainty can lead to unintended tissue damage. A "Safe" model must maintain a PICP $\ge 0.95$. A drop in PICP suggests the model is hiding its errors.
-    \item \textbf{Precision (MAE \& RMSE)}: These represent the "Thermometer Accuracy." An MAE below 1.0 K ensures that the system is as reliable as traditional invasive probes.
-    \item \textbf{Responsiveness (Latency \& FPS)}: High-Intensity Focused Ultrasound (HIFU) requires real-time feedback. Throughput below 30 FPS can lead to delayed responses to overheating.
-\end{enumerate}
-
-We evaluate these metrics using Monte Carlo sampling ($N=50$ samples) for Bayesian models and ensemble averaging for Deep Ensembles.
+\subsection{Interpretation}
+Any eventual clinical use would require independent evaluation of prediction
+errors, uncertainty calibration, and end-to-end latency on representative
+data and hardware. No single MAE, coverage, or FPS threshold alone establishes
+clinical safety.
 
 \section{Results}\label{sec:results}
 
 \subsection{Computational Efficiency}\label{sec:computational_efficiency}
-The following tables present the results of our edge benchmark and deployment simulations across various hardware platforms.
+Table~\ref{tab:edge_fps} and Figure~\ref{fig:edge_deployment_fps} reproduce
+archived simulated ONNX Runtime estimates. They are retained as exploratory
+model-only results, not as evidence of actual device performance.
 
 \input{tables/edge_deployment}
 
-Our custom CNNLSTM achieves substantial throughput improvements via ONNX Runtime export across all edge platforms. On Raspberry Pi 4 (CPU-only), ONNX-exported CNNLSTM runs at 12.2 FPS, compared to 1.7 FPS in native PyTorch—a 7.1× speedup. On Jetson Nano, ONNX CNNLSTM achieves 44.2 FPS versus 6.1 FPS in PyTorch (7.3× speedup). On Jetson Orin Nano, ONNX execution reaches 96.3 FPS from 39.9 FPS in PyTorch (2.4× speedup). These benchmarks confirm that model export and ONNX Runtime optimization are critical for achieving real-time performance on resource-constrained hardware. Physics-informed variants like SimpleResNet and BioheatPINN show more modest speedups (1.9–3.6× depending on hardware), but maintain accuracy advantages that justify the latency cost in high-precision clinical applications. Figure \ref{fig:edge_deployment_fps} visualizes the inference latency across different hardware platforms, showing the dramatic difference in efficiency between lightweight (CNNLSTM) and heavyweight (ConvectionBioheat) approaches.
+For CNNLSTM, the archived simulated estimates are 12.2, 44.2, and 96.3
+requests per second for the Raspberry Pi 4, Jetson Nano, and Jetson Orin
+Nano profiles, respectively. These estimates do not establish real-time or
+clinical performance on any device.
 
-\begin{figure}[h]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=0.7\linewidth]{figures/edge_deployment_fps.png}
-\caption{Inference Latency on Edge Devices. Frames per second (FPS) across three hardware platforms: Raspberry Pi 4 (CPU-only), NVIDIA Jetson Nano, and NVIDIA Orin Nano. The CNNLSTM model achieves >100 FPS on all platforms, while physics-informed models like ConvectionBioheat achieve 20--30 FPS on the Orin Nano but are impractical on the Pi 4. This benchmark guides deployment decisions based on available hardware.}
+\includegraphics[width=\linewidth]{figures/edge_deployment_fps.png}
+\caption{Archived simulated model-only ONNX throughput for three edge-device
+profiles and a reference GPU profile. The dashed line marks 30 requests per
+second as a visual reference; no target-device or end-to-end timing is shown.}
 \label{fig:edge_deployment_fps}
-\end{figure}
+\end{figure*}
 
 \subsection{Predictive Performance}
 Historical mixed-subject accuracy tables are not reported because their
@@ -255,7 +294,7 @@ random splits can place correlated windows from the same sequence in both
 training and test partitions. The corrected held-out results below use
 measured probe temperatures; they do not evaluate dense-field accuracy.
 
-\subsection{Cross-Subject Generalization (LOSO)}
+\subsection{Cross-Sequence Generalization (LOSO)}
 The corrected benchmark evaluates CNNLSTM and SimpleResNet on all 15 held-out
 sequences. The primary endpoint is MAE between predicted and measured
 four-probe mean temperatures at the final frame of each window. Because
@@ -305,9 +344,11 @@ one seed, so it does not support conclusions about other models, seed
 variability, or statistical differences between architectures. US\_001 has
 only two probe readings and is ineligible for the four-probe endpoint.
 Video-to-log alignment is based on proportional frame/log indexing and has
-not been independently validated using timestamps. These results therefore
-do not establish clinical performance. Simulated edge timings also require
-validation on physical devices before deployment claims can be made.
+not been independently validated using timestamps. The phantom ingredient,
+per-recording recipe, probe geometry, and independent ultrasound frame rate
+also require confirmation. These results therefore do not establish clinical
+performance. Simulated edge timings require validation on physical devices
+before deployment claims can be made.
 
 \section{Conclusion}
 We report a corrected two-model LOSO benchmark for ultrasound temperature

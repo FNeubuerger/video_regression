@@ -1,22 +1,30 @@
 
 \subsection{Model Architectures}
-We evaluate XX distinct architectures designed to balance accuracy and computational efficiency.
-The benchmark includes standard CNN-LSTM and ResNet variants, physics-informed PINN models, KAN heads, and continuous-time LTC-based temporal models.
+The corrected benchmark evaluates two architectures: SimpleResNet and
+CNNLSTM. The repository also implements physics-informed, KAN, LTC, and
+Bayesian variants described below, but these have not yet been retrained and
+compared under the corrected protocol.
 
 \subsubsection{ResNet-based Architectures}
 %SimpleResNet, SpatialResNet
 
 \paragraph{Simple ResNet}
-A baseline frame-based approach that predicts temperature from a single 5-channel image using a modified ResNet-18. It lacks explicit temporal memory (LSTM) but benefits from the strong spatial feature extraction of the ResNet architecture.
+The baseline uses an ImageNet-pretrained ResNet-18 adapted to five input
+channels. The pretrained RGB filters initialize the first three channels;
+the flow-channel weights are initialized separately. The model processes the
+last frame of each window and outputs four probe temperatures. It has no
+recurrent state, although the last frame's flow channels encode motion from
+the preceding frame.
 
 \subsubsection{CNN-LSTM Architectures}
 %CNNLSTM, PretrainedCNNLSTM,
 
 \paragraph{CNN-LSTM (Custom Lightweight)}
 
-A compact architecture designed for extreme edge constraints. 
-It consists of a 3-layer CNN feature extractor (16, 32, 64 filters) followed by a Global Average Pooling layer and a single LSTM layer (hidden size 64). 
-This model has only $\sim$60k parameters.
+A compact architecture with a three-layer CNN feature extractor (16, 32, and
+64 filters), global average pooling, and a single LSTM layer with 64 hidden
+units. A regression head maps the final LSTM state to four probe temperatures.
+The five-channel, four-output model has 59,588 parameters.
 
 \paragraph{Pretrained CNN-LSTM}
 
@@ -48,18 +56,23 @@ This term regularizes the temporal predictions, but its physical validity for th
 
 %\paragraph{Advanced Bioheat-Informed Model (Inverse PINN)}
 The spatial model uses a reduced, Pennes-inspired residual with learnable coefficients $\alpha$ and $\beta$ and predicts a spatio-temporal temperature map $T(x,y,t)$.
-In the implementation, the residual includes temporal change, spatial diffusion, a perfusion-like relaxation term, and a learnable constant source:
+In the implementation, the residual includes temporal change, spatial
+diffusion, a perfusion-like relaxation term, and a learnable time-independent
+source:
 \begin{equation}
     \frac{\partial T}{\partial t} = \beta \nabla^2 T - \alpha(T - T_{arterial}) + Q_{met}
 \end{equation}
 This is a reduced surrogate rather than the full Pennes equation: it does not explicitly include the spatially distributed microwave heat source $Q_{\mathrm{MWA}}$. 
 In addition, the agar phantoms have no blood perfusion, and the coefficients are not calibrated in physical units. 
-Accordingly, $\alpha$, $\beta$, and $Q_{met}$ are interpreted as effective regularization parameters rather than measurements of tissue properties.
+Accordingly, $\alpha$, $\beta$, and $Q_{met}$ are interpreted as effective
+regularization parameters rather than measurements of tissue properties.
+The source may vary spatially when spatial parameters are enabled.
 The loss minimizes the residual of this reduced equation; it does not establish that the predictions satisfy a mechanistic model of MWA heating.
 
-It is important to note that the full application of this bioheat loss requires temporal sequence data to compute the time derivative $\frac{\partial T}{\partial t}$. 
-When applied to single-frame architectures (e.g., Spatial ResNet), the loss function adapts by enforcing only the spatial diffusion term ($\beta \nabla^2 T$), effectively acting as a spatial smoothness regularizer without the temporal dynamics.
-%XX
+The temporal derivative $\frac{\partial T}{\partial t}$ requires a sequence.
+For a single spatial frame, the implemented residual omits that derivative
+but can still contain diffusion, relaxation, source, and optional image-flow
+terms.
 
 %\paragraph{Optical-Flow-Informed Surrogate}
 To test whether apparent inter-frame image motion can provide an additional regularization signal, we add an advection-like term using dense optical flow $\vec{v} = (v_x, v_y)$ computed during preprocessing:
@@ -70,11 +83,11 @@ The optical-flow vectors are downsampled to match the resolution of the predicte
 Since optical flow from B-mode video is not a direct measurement of tissue velocity or fluid flow, and the agar phantoms have no perfusion, this term is an image-motion surrogate rather than a measurement of convection.
 
 %\paragraph{Metabolic Heat Generation}
-The loss includes a learnable constant source term $Q_{met}$:
+The loss includes a learnable time-independent source term $Q_{met}$:
 \begin{equation}
     \frac{\partial T}{\partial t} + \vec{v} \cdot \nabla T = \beta \nabla^2 T - \alpha(T - T_{arterial}) + Q_{met}
 \end{equation}
-This constant is not separately identifiable as metabolic heating or microwave absorption.
+This source term is not separately identifiable as metabolic heating or microwave absorption.
 The implemented residual does not explicitly include the spatial distribution of microwave energy deposition.
 
 %\paragraph{Inverse Physics and Spatial Parameter Discovery}
@@ -98,8 +111,11 @@ where $\sigma$ is a smooth base activation (SiLU), $B_{k,p}$ are B-splines of or
 We adopt the efficient implementation of~\cite{blealtan2024efficientkan}, which collapses the per-edge spline contraction into a single dense matrix multiply.
 
 \paragraph{KAN-ResNet} 
-A direct apples-to-apples ablation of the Simple ResNet baseline: the same 5-channel ResNet-18 backbone produces a 512-dimensional latent vector, which is fed to a two-layer KAN ($512 \to 64 \to 4$) that emits the four sensor temperatures. 
-This isolates the effect of the head, holding the encoder fixed.
+A five-channel ResNet-18 encoder produces a 512-dimensional feature vector
+for each frame. These vectors are averaged over the sequence and passed to a
+two-layer KAN ($512 \to 64 \to 4$) that emits four sensor temperatures. Unlike
+SimpleResNet, which uses only the last frame, this model averages features
+over the window; it is therefore not a head-only ablation of that baseline.
 
 \paragraph{Spatial KAN-Bioheat}
 A separable PIKAN field head in the style of SPIKANs~\cite{jacob2025spikan}. Three small one-dimensional KANs, $\Phi_x,\Phi_y,\Phi_t$, evaluate learnable basis functions on the spatial and temporal collocation coordinates of the $4\times4\times T$ output grid. 
@@ -107,10 +123,14 @@ Their outer product produces a coordinate feature tensor that is concatenated, v
 \begin{equation}
     T(x_i, y_j, t_k) \;=\; \mathrm{KAN}_{\text{fuse}}\!\Bigl(\, \Phi_t(t_k)\odot\Phi_y(y_j)\odot\Phi_x(x_i)\;\Vert\;\mathbf{z}_{\text{enc}} \,\Bigr).
 \end{equation}
-The field is trained with the same Advanced Bioheat Loss as our \emph{Convection-Bioheat} model, so that the comparison directly probes whether the spline-based functional form is a better surrogate than a tiny convolutional head for approximating the PDE residual on a coarse grid. 
-Because the spline activations are smooth and differentiable to high order, the autograd-based residual $\partial_t T + \vec{v}\!\cdot\!\nabla T - \beta\nabla^2 T + \alpha(T-T_{art})$ is well-behaved without explicit numerical smoothing.
+The field can be trained with the same Advanced Bioheat Loss as the
+\emph{Convection-Bioheat} model. The implementation evaluates temporal and
+spatial derivatives using finite differences on the coarse output grid.
+Smooth spline activations alone do not establish numerical stability or
+physical validity.
 
-Both KAN variants enter the LOSO benchmark with no other change to the training pipeline, providing a controlled study of the encoder--KAN composition in a clinical ultrasound regression task.
+Both KAN variants were included in the historical LOSO pipeline; a corrected
+comparison remains to be performed.
 
 
 \input{content/ltc_section}
@@ -123,30 +143,47 @@ Both KAN variants enter the LOSO benchmark with no other change to the training 
 
 
 \subsection{Uncertainty Quantification}
-Reliability is paramount in clinical and industrial settings. To provide clinicians with confidence intervals alongside temperature estimates, we implement two distinct probabilistic approaches:
+The repository includes ensemble and Bayesian approaches for future
+uncertainty studies. Neither is included in the corrected two-model benchmark,
+and calibrated clinical prediction intervals have not been established.
 
 \subsubsection{Deep Ensembles}
-We train $M=5$ independent instances of the SimpleResNet architecture. Each model is initialized with different random seeds and trained on the same dataset. During inference, the ensemble prediction is the mean of the individual outputs, and the variance represents the aleatoric uncertainty (data uncertainty). This method is computationally expensive at training time but offers a robust baseline for uncertainty estimation.
+The ensemble implementation trains five independently initialized
+SimpleResNet instances by default and averages their predictions. The
+between-model spread is a proxy for model uncertainty; it does not by itself
+estimate observation noise or establish calibrated intervals.
 
 \subsubsection{Bayesian Neural Networks (BNN)}
-We employ Variational Inference to approximate the posterior distribution of the network weights, $P(w|\mathcal{D})$, given the training data $\mathcal{D}$. Since the true posterior is intractable, we approximate it with a variational distribution $q_\theta(w)$ (typically a Gaussian) parameterized by $\theta$. We use the "Bayes by Backprop" algorithm \cite{blundell2015weight} to minimize the Evidence Lower Bound (ELBO), which is equivalent to minimizing the combined loss:
+Variational inference approximates the posterior distribution of network
+weights $P(w|\mathcal{D})$ with a parameterized distribution $q_\theta(w)$.
+The Bayesian implementations use the "Bayes by Backprop" approach
+\cite{blundell2015weight} with a weighted reconstruction and KL loss:
 \begin{equation}
     \mathcal{L}_{BNN} = \mathcal{L}_{MSE} + \beta \cdot \text{KL}(q_\theta(w) || P(w))
 \end{equation}
-Note that because this objective is defined as a minimization loss, the KL term appears with a positive sign: we minimize the negative ELBO, which combines the data error with a regularizer that keeps the variational posterior close to the prior. Here, $\mathcal{L}_{MSE}$ is the data likelihood (reconstruction error), $\text{KL}$ is the Kullback-Leibler divergence between the variational posterior and the prior $P(w)$, and $\beta$ is a weighting factor balancing complexity and accuracy.
+The positive KL term regularizes the variational posterior toward the prior.
+Here, $\mathcal{L}_{MSE}$ is the reconstruction error, $\text{KL}$ is the
+Kullback-Leibler divergence, and $\beta$ controls the regularization weight.
+MSE corresponds to a Gaussian negative log-likelihood only under an assumed
+fixed observation variance.
 
-We investigate two BNN variants:
+The repository includes two BNN variants:
 \begin{itemize}
     \item \textbf{Bayesian Head}: We use a standard ResNet-18 backbone for feature extraction and only replace the final fully connected layers with Bayesian layers. This approach is computationally efficient as the heavy convolutional backbone remains deterministic.
-    \item \textbf{Full Bayesian}: We convert every learnable layer (Convolutional and Linear) in the ResNet-18 to a Bayesian layer. This captures epistemic uncertainty (model uncertainty) across the entire hierarchy of features but significantly increases the number of parameters (doubling them to store means and variances).
+    \item \textbf{Full Bayesian}: Convolutional and linear layers in ResNet-18
+    are converted to Bayesian layers; batch-normalization layers remain
+    deterministic. The additional weight-distribution parameters increase
+    the model size.
 \end{itemize}
 Implementation was performed using the \texttt{torchbnn} library. During inference, we perform multiple forward passes (Monte Carlo sampling) to estimate the predictive mean and variance.
 
 
-We also evaluate a physics-informed Bayesian variant (B-PINN) proposing a hybrid architecture that synergizes the strengths of Bayesian Deep Learning and Physics-Informed Learning. 
-This model employs a Bayesian ResNet backbone to capture epistemic uncertainty while simultaneously minimizing the Advanced Bioheat Loss. 
+The repository also includes a physics-informed Bayesian CNN-LSTM variant.
+It combines a deterministic ResNet-18 encoder and an LSTM with a Bayesian
+regression head and the Advanced Bioheat Loss.
 The total objective function becomes:
 \begin{equation}
     \mathcal{L}_{total} = \mathcal{L}_{MSE} + \lambda_{phys} \mathcal{L}_{bioheat} + \lambda_{KL} \text{KL}(q_\theta(w) || P(w))
 \end{equation}
-This formulation ensures that the model's predictions are data-driven, physically consistent, and probabilistically calibrated. The physics loss acts as a regularizer that constrains the search space of the Bayesian posterior, potentially leading to better generalization in low-data regimes.
+The physics term regularizes the posterior, but does not by itself establish
+physical validity, calibration, or improved generalization.
